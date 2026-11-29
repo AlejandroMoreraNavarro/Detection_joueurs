@@ -24,7 +24,6 @@ Mesures sur deux séquences représentatives (875 + 451 frames, 42 joueurs annot
 *Observation visuelle (v_iIxMOsCGH58_c013) :* ByteTrack crée 148 IDs contre 118 pour BoT-SORT (plus stable).
 
 ## 4. Prochaines pistes
-- Tester **BoT-SORT avec Re-ID** (si supporté par Ultralytics) et mesurer l'impact sur le coût CPU.
 - Définir des seuils cibles d'IDF1/HOTA.
 - Évaluer le besoin d'un post-traitement hors ligne, d'un fine-tuning ou d'un tracker appris.
 

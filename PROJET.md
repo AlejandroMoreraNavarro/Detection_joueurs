@@ -131,3 +131,4 @@ kaggle.json
 | 2026-11-25 | YOLOv8n | 640 | PyTorch CPU | 39.5 (43.4 total) | 25.3 | 0.864 | 0.885 | 133 images, football, 88 d'une seule séquence (mAP@0.5-0.95: 0.595) |
 | 2026-11-29 | YOLOv8n + ByteTrack | 640 | PyTorch CPU | ~64.7 | ~15.4 | - | - |Tracking baseline : Phase 2b suivi (2 seqs : HOTA 44.5, DetA 59.2, AssA 33.8, IDF1 50.1, IDSW 299, IDs 299 / GT 42) |
 | 2026-11-29 | YOLOv8n + ByteTrack (buf90) | 640 | PyTorch CPU | ~57.4 | ~17.4 | - | - | Phase 2b buffer=90 (2 seqs : HOTA 44.4, DetA 59.1, AssA 33.6, IDF1 50.4, IDSW 337, IDs 284 / GT 42) |
+| 2026-11-29 | YOLOv8n + BoT-SORT | 640 | PyTorch CPU | ~72.2 | ~13.8 | - | - | Phase 2b BoT-SORT déf. (2 seqs : HOTA 53.1, DetA 65.2, AssA 43.5, IDF1 57.4, IDSW 196, IDs 231 / GT 42) |
