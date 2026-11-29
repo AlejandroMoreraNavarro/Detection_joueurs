@@ -1,61 +1,57 @@
-# Détection de joueurs (Football / Rugby)
+# Détection et Suivi de Joueurs (Football / Rugby)
 
-Détection monoclasse `player` sur plans larges (bounding boxes + score de confiance) optimisée pour l'inférence locale sur CPU.
+## 1. Objectif et contexte
+Ce projet vise la **détection** (classe unique `person/player`) et le **suivi anonyme** (IDs persistants sans reconnaissance d'identité) de joueurs sur plans larges.
+- **Cible :** Inférence locale sur CPU (Intel Core i7-1165G7, Windows/PowerShell).
+- **Modèle :** YOLOv8n (`imgsz=640`).
+- **Philosophie :** Simplicité et évaluation rigoureuse sur la vérité terrain (IDF1, HOTA, ID switches) via le dataset SportsMOT.
 
-## Installation (Windows / PowerShell)
+## 2. Architecture à deux environnements
+Pour garantir une évaluation légère et éviter les conflits de dépendances :
+- **`.venv` (Inférence & Rendu) :** `torch` CPU, `ultralytics`, `OpenCV`, `imageio-ffmpeg`. Utilisé pour l'export des pistes MOT (`scripts/track_export.py`) et le rendu vidéo (`scripts/render_tracks.py`). 
+  - *Note :* FFmpeg n'étant pas dans le PATH, `imageio-ffmpeg` est utilisé pour l'encodage H.264.
+- **`.venv-eval` (Évaluation) :** `TrackEval 1.3.0` (sans `ultralytics`). Dédié au calcul des métriques (`scripts/eval_tracking.py`) à partir des fichiers `.txt` et de la vérité terrain `gt/gt.txt` (15 séquences football de SportsMOT).
 
+## 3. Statistiques de suivi (Benchmarks)
+Mesures sur deux séquences représentatives (875 + 451 frames, 42 joueurs annotés au total) :
+
+| Tracker | HOTA | DetA | AssA | IDF1 | IDSW | IDs créés | Vitesse (ms/f) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **ByteTrack** (défaut/conf 0.1) | 44.5 | 59.2 | 33.8 | 50.1 | 299 | 299 | ~54 - 123 |
+| **ByteTrack** (buffer 90) | 44.4 | 59.1 | 33.6 | 50.4 | 337 | 284 | ~54 - 123 |
+| **BoT-SORT** (sans Re-ID) | **53.1** | **65.2** | **43.5** | **57.4** | **196** | **231** | ~71 - 74 |
+
+*Observation visuelle (v_iIxMOsCGH58_c013) :* ByteTrack crée 148 IDs contre 118 pour BoT-SORT (plus stable).
+
+## 4. Prochaines pistes
+- Tester **BoT-SORT avec Re-ID** (si supporté par Ultralytics) et mesurer l'impact sur le coût CPU.
+- Définir des seuils cibles d'IDF1/HOTA.
+- Évaluer le besoin d'un post-traitement hors ligne, d'un fine-tuning ou d'un tracker appris.
+
+---
+
+## Installation et Utilisation
+
+### Setup
 ```powershell
+# Environnement principal
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
+
+# Environnement d'évaluation
+python -m venv .venv-eval
+.\.venv-eval\Scripts\Activate.ps1
+python -m pip install numpy pandas scipy
+# Suivre la procédure d'installation de TrackEval 1.3.0
 ```
 
-## Utilisation
-
-### Inférence sur une image
+### Exécution
 ```powershell
 $env:PYTHONPATH="src"
-python scripts/infer_image.py --image data/test_image.jpg --model yolov8n.pt --output outputs/output_image.jpg
+# Export des pistes
+python scripts/track_export.py --seq v_gQNyhv8y0QY_c013 --tracker botsort.yaml
+# Évaluation (nécessite .venv-eval)
+python scripts/eval_tracking.py
 ```
-
-### Inférence sur une vidéo
-```powershell
-$env:PYTHONPATH="src"
-python scripts/infer_video.py --video data/test_video.mp4 --model yolov8n.pt --output outputs/output_video.mp4
-```
-
-## Dataset (SportsMOT)
-
-Pour l'évaluation (Phase 2), le dataset **SportsMOT** est utilisé :
-```python
-from huggingface_hub import hf_hub_download
-hf_hub_download(repo_id='MCG-NJU/SportsMOT', filename='dataset/train.tar', repo_type='dataset', local_dir='data/sportsmot')
-```
-
----
-
-## Bilan de la Phase 2 : Évaluation sur le jeu de test
-
-- **Jeu de données d'évaluation :** 15 séquences vidéo de football extraites de SportsMOT (`train_extracted/train`), soit **11 113 images** haute résolution (1280x720) contenant **145 228 instances** annotées de classe unique `player`.
-- **Modèle évalué :** YOLOv8n pré-entraîné COCO (filtrage classe `person` → `player`), `imgsz=640`, processeur CPU Intel Core i7.
-- **Métriques obtenues :**
-  - **Précision (Precision) :** 84.9%
-  - **Rappel (Recall) :** 87.3%
-  - **mAP@0.5 :** 86.2% (mAP@0.5-0.95 : 57.4%)
-  - **Vitesse d'inférence :** ~55.5 ms/image (~18.0 FPS sur CPU)
-
----
-
-## Bilan de la Phase 1 : Setup et Baseline
-
-- **Modèles testés :** 
-  - **YOLOv8n** (Nano) et **YOLOv8s** (Small).
-  - **OpenVINO** (exporté depuis YOLOv8n pour accélération CPU Intel).
-- **Entraînement :** Poids pré-entraînés sur le dataset **COCO**, filtrage de la classe `person` (id 0) en tant que `player`.
-- **Performances (CPU Intel Core i7, 1280x720) :**
-  - **YOLOv8n :** ~70.1 ms/image (~14.2 FPS)
-  - **YOLOv8s :** ~131.5 ms/image (~7.6 FPS)
-  - **YOLOv8n (OpenVINO) :** ~81.2 ms/image (~12.3 FPS)
-- **Observations :** Excellente détection des joueurs sur plans larges. Les rares faux positifs proviennent de personnes hors terrain (staff, public) détectées comme `person`.
