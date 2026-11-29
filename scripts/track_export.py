@@ -9,6 +9,7 @@ def main():
     parser.add_argument('--seq', required=True, help='Sequence name')
     parser.add_argument('--tracker', default='bytetrack.yaml', help='Tracker config YAML')
     parser.add_argument('--out', default='outputs/tracks/baseline', help='Output directory')
+    parser.add_argument('--conf', type=float, default=0.25, help='Confidence threshold')
     args = parser.parse_args()
 
     img1_dir = Path(f'data/sportsmot/dataset/train_extracted/train/{args.seq}/img1')
@@ -50,6 +51,7 @@ def main():
             persist=True,
             classes=[0],
             imgsz=640,
+            conf=args.conf,
             device="cpu",
             tracker=args.tracker,
             verbose=False
