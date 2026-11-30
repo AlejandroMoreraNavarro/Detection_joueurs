@@ -51,6 +51,8 @@ python -m pip install numpy pandas scipy
 $env:PYTHONPATH="src"
 # Export des pistes
 python scripts/track_export.py --seq v_gQNyhv8y0QY_c013 --tracker botsort.yaml
+# Pipeline de bout en bout (Export BoT-SORT -> Post-traitement -> Rendu vidéo)
+python scripts/run_pipeline.py --seq v_iIxMOsCGH58_c013 --tracker botsort.yaml
 # Évaluation (nécessite .venv-eval)
 python scripts/eval_tracking.py
 ```

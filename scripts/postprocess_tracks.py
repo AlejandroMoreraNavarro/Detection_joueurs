@@ -85,7 +85,6 @@ def merge_tracklets(tracklets, max_gap=45, max_dist=120.0):
         matched_succs = set()
         pairs = []
 
-        # Greedy matching (robotic, reliable, avoids infeasible cost matrix issues)
         flat_costs = []
         for r, p_id in enumerate(predecessors):
             for c, s_id in enumerate(successors):
@@ -139,8 +138,11 @@ def main():
         merged = merge_tracklets(tracklets, max_gap=args.max_gap, max_dist=args.max_dist)
         n_after = len(merged)
 
+        # Re-index merged tracklets cleanly from 1 to N (sorted by start_frame)
+        sorted_merged = sorted(merged.values(), key=lambda t: t["start_frame"])
+
         out_lines = []
-        for new_id, info in merged.items():
+        for new_id, info in enumerate(sorted_merged, start=1):
             for frame, box, rest in info["dets"]:
                 x, y, w, h = box
                 rest_str = ",".join(rest)
